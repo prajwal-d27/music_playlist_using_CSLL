@@ -3,247 +3,483 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Music Playlist Manager — Circular Singly Linked List (CSLL)</title>
+    <title>CSLL Music Studio — Circular Singly Linked List</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
         :root {
-            --bg-surface: #0f172a;
-            --bg-card: #1e293b;
-            --border-subtle: #334155;
-            --accent-start: #38bdf8;
-            --accent-current: #22c55e;
-            --accent-ring: #818cf8;
+            --app-bg: #070b14;
+            --app-bg-grad: radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 38%),
+                           radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.10), transparent 36%),
+                           radial-gradient(circle at 50% 90%, rgba(99, 102, 241, 0.10), transparent 42%);
+            --panel-bg: rgba(15, 23, 42, 0.78);
+            --panel-solid: #0f172a;
+            --panel-border: rgba(148, 163, 184, 0.16);
+            --text-main: #f1f5f9;
+            --text-muted: #94a3b8;
+            --node-bg: #111c33;
+            --node-border: rgba(148, 163, 184, 0.24);
+            --start-color: #38bdf8;
+            --current-color: #10b981;
+            --edge-color: #6366f1;
+            --console-bg: #030712;
+            --console-text: #cbd5e1;
         }
+
+        html[data-bs-theme="light"] {
+            --app-bg: #f4f7fb;
+            --app-bg-grad: radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.10), transparent 40%),
+                           radial-gradient(circle at 88% 15%, rgba(16, 185, 129, 0.09), transparent 38%),
+                           radial-gradient(circle at 50% 90%, rgba(99, 102, 241, 0.08), transparent 45%);
+            --panel-bg: rgba(255, 255, 255, 0.90);
+            --panel-solid: #ffffff;
+            --panel-border: rgba(15, 23, 42, 0.10);
+            --text-main: #0f172a;
+            --text-muted: #475569;
+            --node-bg: #ffffff;
+            --node-border: rgba(15, 23, 42, 0.14);
+            --start-color: #0284c7;
+            --current-color: #059669;
+            --edge-color: #4f46e5;
+            --console-bg: #0f172a;
+            --console-text: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; }
+
         body {
-            background-color: var(--bg-surface);
-            color: #e2e8f0;
-            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--app-bg);
+            background-image: var(--app-bg-grad);
+            background-attachment: fixed;
+            color: var(--text-main);
+            font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
         }
-        .card {
-            background-color: var(--bg-card);
-            border: 1px solid var(--border-subtle);
-            border-radius: 0.75rem;
+
+        .mono {
+            font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
         }
-        .pointer-pill {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.75rem;
-            padding: 0.2rem 0.55rem;
+
+        .glass-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--panel-border);
+            border-radius: 1rem;
+            box-shadow: 0 10px 30px -12px rgba(2, 6, 23, 0.35);
+        }
+
+        .topbar {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--panel-border);
+        }
+
+        .brand-mark {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: linear-gradient(135deg, var(--start-color), var(--current-color));
+            display: grid;
+            place-items: center;
+            color: #fff;
+            font-weight: 800;
+            font-size: 0.9rem;
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+        }
+
+        .stat-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.75rem;
             border-radius: 999px;
+            border: 1px solid var(--panel-border);
+            background: var(--panel-solid);
+            font-size: 0.78rem;
             font-weight: 600;
-            letter-spacing: 0.02em;
         }
-        .pill-start {
-            background-color: rgba(56, 189, 248, 0.16);
-            color: #7dd3fc;
-            border: 1px solid rgba(56, 189, 248, 0.5);
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
         }
-        .pill-current {
-            background-color: rgba(34, 197, 94, 0.18);
-            color: #86efac;
-            border: 1px solid rgba(34, 197, 94, 0.55);
+        .dot-start { background: var(--start-color); box-shadow: 0 0 8px var(--start-color); }
+        .dot-current { background: var(--current-color); box-shadow: 0 0 8px var(--current-color); }
+        .dot-count { background: var(--edge-color); }
+
+        /* Now Playing Vinyl Deck */
+        .player-hero {
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(56, 189, 248, 0.08));
+            border: 1px solid rgba(16, 185, 129, 0.28);
+            border-radius: 1rem;
         }
-        .ring-viewport {
-            background: radial-gradient(circle at center, rgba(129, 140, 248, 0.08), rgba(15, 23, 42, 0.85));
-            border: 1px solid var(--border-subtle);
-            border-radius: 0.75rem;
-            min-height: 410px;
+
+        .vinyl-disc {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background:
+                radial-gradient(circle, var(--current-color) 0 18%, #020617 19% 25%, #1e293b 26% 62%, #0f172a 63% 100%);
+            border: 2px solid rgba(255, 255, 255, 0.18);
+            flex-shrink: 0;
             position: relative;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .vinyl-disc.spinning {
+            animation: spinDisc 4s linear infinite;
+        }
+
+        @keyframes spinDisc {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .eq-bars {
+            display: inline-flex;
+            align-items: flex-end;
+            gap: 2px;
+            height: 14px;
+        }
+        .eq-bars span {
+            width: 3px;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--current-color);
+            transition: height 0.2s ease;
+        }
+        .eq-bars.active span:nth-child(1) { animation: eq 0.65s ease-in-out infinite alternate; }
+        .eq-bars.active span:nth-child(2) { animation: eq 0.45s ease-in-out 0.15s infinite alternate; }
+        .eq-bars.active span:nth-child(3) { animation: eq 0.55s ease-in-out 0.3s infinite alternate; }
+
+        @keyframes eq {
+            from { height: 4px; }
+            to { height: 14px; }
+        }
+
+        /* File Drop Button */
+        .file-picker-box {
+            border: 1.5px dashed var(--panel-border);
+            border-radius: 0.75rem;
+            padding: 0.75rem;
+            background: rgba(148, 163, 184, 0.04);
+            transition: border-color 0.2s ease, background 0.2s ease;
+        }
+        .file-picker-box:hover {
+            border-color: var(--start-color);
+            background: rgba(56, 189, 248, 0.06);
+        }
+
+        /* Ring Viewport */
+        .ring-stage {
+            background:
+                radial-gradient(circle at center, rgba(99, 102, 241, 0.10) 0%, transparent 65%),
+                linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+            background-size: 100% 100%, 28px 28px, 28px 28px;
+            border: 1px solid var(--panel-border);
+            border-radius: 0.9rem;
+            min-height: 420px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
             overflow: hidden;
         }
-        .node-card {
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-            border: 1px solid var(--border-subtle);
-            background: #0f172a;
-            border-radius: 0.65rem;
-            min-width: 210px;
-            max-width: 240px;
+
+        /* Textbook Box-and-Pointer Strip */
+        .mem-node {
+            min-width: 215px;
+            max-width: 235px;
+            background: var(--node-bg);
+            border: 1.5px solid var(--node-border);
+            border-radius: 0.85rem;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
         }
-        .node-card.is-start {
-            border-color: var(--accent-start);
-            box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35);
-        }
-        .node-card.is-current {
-            border-color: var(--accent-current);
-            box-shadow: 0 0 18px rgba(34, 197, 94, 0.28);
+        .mem-node:hover {
             transform: translateY(-2px);
         }
-        .node-card.is-start.is-current {
-            border-color: #22c55e;
-            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55), 0 0 20px rgba(34, 197, 94, 0.32);
+        .mem-node.is-start {
+            border-color: var(--start-color);
         }
-        .console-box {
-            background-color: #020617;
-            border: 1px solid #1e293b;
-            border-radius: 0.5rem;
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-            font-size: 0.82rem;
-            color: #cbd5e1;
+        .mem-node.is-current {
+            border-color: var(--current-color);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+        }
+        .mem-node.is-start.is-current {
+            box-shadow: 0 0 0 2px var(--start-color), 0 0 18px rgba(16, 185, 129, 0.25);
+        }
+
+        .ptr-tag {
+            font-size: 0.66rem;
+            font-weight: 700;
+            padding: 0.14rem 0.45rem;
+            border-radius: 999px;
+            letter-spacing: 0.04em;
+        }
+        .ptr-start {
+            background: rgba(56, 189, 248, 0.16);
+            color: var(--start-color);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+        }
+        .ptr-current {
+            background: rgba(16, 185, 129, 0.16);
+            color: var(--current-color);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+
+        .console-terminal {
+            background: var(--console-bg);
+            color: var(--console-text);
+            border-radius: 0.75rem;
+            border: 1px solid rgba(148, 163, 184, 0.16);
+            font-size: 0.8rem;
+            line-height: 1.55;
             max-height: 220px;
             overflow-y: auto;
             white-space: pre-wrap;
         }
-        .mono {
-            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+        .nav-pills .nav-link {
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.84rem;
+            border-radius: 0.6rem;
         }
-        .svg-ring-label {
-            font-family: system-ui, -apple-system, sans-serif;
+        .nav-pills .nav-link.active {
+            background: var(--edge-color);
+            color: #fff;
+        }
+
+        .svg-label {
+            font-family: "Plus Jakarta Sans", system-ui, sans-serif;
             user-select: none;
         }
     </style>
 </head>
 <body>
-    <nav class="navbar navbar-expand-lg border-bottom border-secondary-subtle bg-dark bg-opacity-50 sticky-top backdrop-blur">
-        <div class="container-fluid px-4">
-            <div class="d-flex align-items-center gap-2">
-                <span class="badge text-bg-primary mono">CSLL</span>
-                <span class="navbar-brand mb-0 h1 fs-5 fw-semibold">Music Playlist Manager</span>
+    <!-- Top Header -->
+    <header class="topbar sticky-top py-2 px-3 px-lg-4">
+        <div class="container-fluid d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-3">
+                <div class="brand-mark mono">C→</div>
+                <div>
+                    <h1 class="h6 mb-0 fw-bold">Music Playlist Manager</h1>
+                    <div class="small" style="color: var(--text-muted); font-size: 0.76rem;">
+                        Circular Singly Linked List Visualizer (<span class="mono">struct song</span> &bull; <span class="mono">struct playlist</span>)
+                    </div>
+                </div>
             </div>
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="badge text-bg-secondary mono" id="modeBadge">Mode: JS Replication (Pure Browser)</span>
-                <span class="pointer-pill pill-start">start: <span id="navStartName">NULL</span></span>
-                <span class="pointer-pill pill-current">current: <span id="navCurrentName">NULL</span></span>
-                <span class="badge text-bg-dark border border-secondary mono">count: <span id="navCount">0</span></span>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <span class="stat-chip">
+                    <span class="dot dot-start"></span>
+                    <span class="mono">start:</span>
+                    <span id="navStartName" class="text-truncate" style="max-width: 110px;">NULL</span>
+                </span>
+                <span class="stat-chip">
+                    <span class="dot dot-current"></span>
+                    <span class="mono">current:</span>
+                    <span id="navCurrentName" class="text-truncate" style="max-width: 110px;">NULL</span>
+                </span>
+                <span class="stat-chip">
+                    <span class="dot dot-count"></span>
+                    <span class="mono">count: <span id="navCount">0</span></span>
+                </span>
+                <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnThemeToggle" title="Toggle Dark / Light theme">
+                    Light Mode
+                </button>
             </div>
         </div>
-    </nav>
+    </header>
 
-    <main class="container-fluid px-4 py-4">
+    <main class="container-fluid px-3 px-lg-4 py-4">
         <div class="row g-4">
-            <!-- Left Column: Audio Player + Playlist Operations -->
-            <div class="col-lg-4">
-                <!-- Now Playing / Audio Controls -->
-                <div class="card mb-4">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold">Now Playing (<code class="text-success">current</code>)</span>
-                        <span class="badge text-bg-success d-none" id="wrapBadge">Wrapped to start</span>
+            <!-- Left Studio Controls -->
+            <div class="col-xl-4 col-lg-5 d-flex flex-column gap-4">
+                <!-- Now Playing Deck -->
+                <section class="glass-panel p-3 p-sm-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold small text-uppercase tracking-wide" style="letter-spacing: 0.06em; color: var(--text-muted);">Now Playing</span>
+                            <div class="eq-bars" id="eqBars">
+                                <span></span><span></span><span></span>
+                            </div>
+                        </div>
+                        <span class="badge rounded-pill text-bg-success d-none" id="wrapBadge">Wrapped to start</span>
                     </div>
-                    <div class="card-body">
-                        <div class="mb-2">
-                            <h5 class="mb-0" id="nowTitle">—</h5>
-                            <small class="text-secondary" id="nowArtist">No song selected</small>
+
+                    <div class="player-hero p-3 mb-3">
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <div class="vinyl-disc" id="vinylDisc"></div>
+                            <div class="min-w-0 flex-grow-1">
+                                <div class="fs-5 fw-bold text-truncate" id="nowTitle">—</div>
+                                <div class="small text-truncate" style="color: var(--text-muted);" id="nowArtist">No song selected</div>
+                                <div class="d-flex align-items-center gap-2 mt-1 small mono">
+                                    <span class="badge text-bg-dark border border-secondary-subtle" id="nowDuration">0:00</span>
+                                    <span class="text-truncate" style="color: var(--text-muted); font-size: 0.72rem;" id="nowAudioStatus">Metadata only</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="d-flex justify-content-between align-items-center mb-2 small mono text-secondary">
-                            <span id="nowDuration">0:00</span>
-                            <span id="nowAudioStatus">No MP3 attached</span>
-                        </div>
-                        <audio id="audioPlayer" controls class="w-100 mb-3"></audio>
+
+                        <audio id="audioPlayer" controls class="w-100 mb-3" style="height: 38px;"></audio>
+
                         <div class="d-flex gap-2">
-                            <button class="btn btn-success flex-grow-1" id="btnPlayNext">
-                                Play Next (<code>current = current->next</code>)
+                            <button class="btn btn-success fw-semibold flex-grow-1 d-flex align-items-center justify-content-center gap-2" id="btnPlayNext">
+                                <span>Play Next</span>
+                                <code class="text-white bg-dark bg-opacity-25 px-2 py-0 rounded small">current = current->next</code>
                             </button>
-                            <button class="btn btn-outline-info" id="btnDisplayRing" title="Run do-while traversal">
-                                Display Ring
+                            <button class="btn btn-outline-info fw-semibold" id="btnDisplayRing" title="Run do-while display_playlist()">
+                                Traverse
                             </button>
                         </div>
-                        <div class="mt-3 pt-3 border-top border-secondary-subtle">
-                            <label for="attachMp3Input" class="form-label small text-secondary mb-1">
-                                Attach local MP3 to <code class="text-success">current</code> song:
-                            </label>
-                            <input type="file" class="form-control form-control-sm" id="attachMp3Input" accept="audio/mp3,audio/*">
-                        </div>
                     </div>
-                </div>
 
-                <!-- Add / Queue Song Form -->
-                <div class="card mb-4">
-                    <div class="card-header fw-semibold">Add or Queue Song</div>
-                    <div class="card-body">
-                        <form id="songForm" onsubmit="return false;">
-                            <div class="mb-3">
-                                <label for="mp3FileInput" class="form-label small">Local Audio File (<code>.mp3</code>)</label>
-                                <input type="file" class="form-control form-control-sm" id="mp3FileInput" accept="audio/mp3,audio/*">
-                                <div class="form-text text-secondary">Optional for metadata testing; required for real audio playback.</div>
-                            </div>
-                            <div class="mb-2">
-                                <label for="songTitleInput" class="form-label small">Song Title</label>
-                                <input type="text" class="form-control form-control-sm" id="songTitleInput" placeholder="e.g. Blinding Lights" required>
-                            </div>
-                            <div class="mb-2">
-                                <label for="songArtistInput" class="form-label small">Artist</label>
-                                <input type="text" class="form-control form-control-sm" id="songArtistInput" placeholder="e.g. The Weeknd" required>
-                            </div>
-                            <div class="mb-3">
-                                <label for="songDurationInput" class="form-label small">Duration (seconds)</label>
-                                <input type="number" class="form-control form-control-sm" id="songDurationInput" value="180" min="1" required>
-                            </div>
-                            <div class="d-grid gap-2 d-sm-flex">
-                                <button type="button" class="btn btn-primary btn-sm flex-grow-1" id="btnAddSong">
-                                    Add Song (End of Ring)
-                                </button>
-                                <button type="button" class="btn btn-outline-primary btn-sm flex-grow-1" id="btnQueueNext">
-                                    Queue Next (After <code>current</code>)
-                                </button>
-                            </div>
-                        </form>
+                    <div class="file-picker-box">
+                        <label for="attachMp3Input" class="form-label small fw-semibold mb-1 d-block">
+                            Attach local <span class="mono">.mp3</span> to <code class="text-success">current</code> song
+                        </label>
+                        <input type="file" class="form-control form-control-sm" id="attachMp3Input" accept="audio/mp3,audio/*">
                     </div>
-                </div>
+                </section>
 
-                <!-- Delete Song Card -->
-                <div class="card">
-                    <div class="card-header fw-semibold">Delete Song</div>
-                    <div class="card-body">
-                        <div class="input-group input-group-sm">
-                            <input type="text" class="form-control" id="deleteTitleInput" placeholder="Enter exact song title">
-                            <button class="btn btn-outline-danger" type="button" id="btnDeleteSong">Delete</button>
+                <!-- Operations Tabs -->
+                <section class="glass-panel p-3 p-sm-4">
+                    <ul class="nav nav-pills nav-fill gap-2 mb-3 p-1 rounded-3" style="background: rgba(148,163,184,0.08);" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabAddQueue" type="button" role="tab">
+                                + Add / Queue
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabDelete" type="button" role="tab">
+                                &minus; Delete Song
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content">
+                        <!-- Add / Queue Tab -->
+                        <div class="tab-pane fade show active" id="tabAddQueue" role="tabpanel">
+                            <form id="songForm" onsubmit="return false;">
+                                <div class="file-picker-box mb-3">
+                                    <label for="mp3FileInput" class="form-label small fw-semibold mb-1">
+                                        Audio File (<span class="mono">.mp3</span>) <span class="fw-normal" style="color: var(--text-muted);">— optional</span>
+                                    </label>
+                                    <input type="file" class="form-control form-control-sm" id="mp3FileInput" accept="audio/mp3,audio/*">
+                                </div>
+
+                                <div class="mb-2">
+                                    <label for="songTitleInput" class="form-label small fw-semibold mb-1">Song Title</label>
+                                    <input type="text" class="form-control form-control-sm" id="songTitleInput" placeholder="e.g. Blinding Lights" required>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-7">
+                                        <label for="songArtistInput" class="form-label small fw-semibold mb-1">Artist</label>
+                                        <input type="text" class="form-control form-control-sm" id="songArtistInput" placeholder="e.g. The Weeknd" required>
+                                    </div>
+                                    <div class="col-5">
+                                        <label for="songDurationInput" class="form-label small fw-semibold mb-1">Seconds</label>
+                                        <input type="number" class="form-control form-control-sm" id="songDurationInput" value="180" min="1" required>
+                                    </div>
+                                </div>
+
+                                <div class="d-grid gap-2">
+                                    <button type="button" class="btn btn-primary fw-semibold btn-sm py-2" id="btnAddSong">
+                                        Add Song (Append before <code>start</code>)
+                                    </button>
+                                    <button type="button" class="btn btn-outline-primary fw-semibold btn-sm py-2" id="btnQueueNext">
+                                        Queue Next (Insert after <code>current</code>)
+                                    </button>
+                                </div>
+                            </form>
                         </div>
-                        <div class="form-text text-secondary">
-                            If multiple songs share the same title, you will be prompted to select the artist.
+
+                        <!-- Delete Tab -->
+                        <div class="tab-pane fade" id="tabDelete" role="tabpanel">
+                            <label for="deleteTitleInput" class="form-label small fw-semibold">Song Title to Delete</label>
+                            <div class="input-group input-group-sm mb-2">
+                                <input type="text" class="form-control" id="deleteTitleInput" list="songTitleSuggestions" placeholder="Type or pick a song title">
+                                <button class="btn btn-danger fw-semibold px-3" type="button" id="btnDeleteSong">Delete</button>
+                            </div>
+                            <datalist id="songTitleSuggestions"></datalist>
+                            <div class="small" style="color: var(--text-muted);">
+                                Mirrors <code>delete_song()</code>: if duplicate titles exist with different artists, an artist picker opens automatically.
+                            </div>
                         </div>
                     </div>
-                </div>
+                </section>
             </div>
 
-            <!-- Right Column: Circular Ring Visualization & Struct State -->
-            <div class="col-lg-8">
-                <div class="card mb-4">
-                    <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
-                        <span class="fw-semibold">Circular Singly Linked List Ring</span>
-                        <div class="d-flex gap-2 small">
-                            <span class="pointer-pill pill-start">start node</span>
-                            <span class="pointer-pill pill-current">current node</span>
+            <!-- Right Visualization & Memory View -->
+            <div class="col-xl-8 col-lg-7 d-flex flex-column gap-4">
+                <!-- Interactive Circular Ring -->
+                <section class="glass-panel p-3 p-sm-4">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h6 mb-0 fw-bold">Circular Singly Linked List Ring</h2>
+                            <div class="small" style="color: var(--text-muted); font-size: 0.78rem;">
+                                Click any node in the ring to jump <code class="text-success">current</code> and play
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="ptr-tag ptr-start">START</span>
+                            <span class="ptr-tag ptr-current">CURRENT</span>
+                            <span class="badge text-bg-dark border border-secondary-subtle mono">dashed = wrap to start</span>
                         </div>
                     </div>
-                    <div class="card-body">
-                        <!-- SVG Circular Diagram -->
-                        <div class="ring-viewport mb-3 d-flex align-items-center justify-content-center" id="ringContainer">
-                            <svg id="ringSvg" width="100%" height="410" viewBox="0 0 760 410"></svg>
-                        </div>
 
-                        <!-- Linear Pointer Chain Strip -->
-                        <div class="mb-2 small text-secondary fw-semibold">
-                            Pointer Chain (<code>do-while</code> traversal from <code>start</code> wrapping back to <code>start</code>):
-                        </div>
-                        <div id="chainStrip" class="d-flex align-items-center gap-2 overflow-x-auto pb-2"></div>
+                    <div class="ring-stage mb-3">
+                        <svg id="ringSvg" width="100%" height="420" viewBox="0 0 780 420"></svg>
                     </div>
-                </div>
 
-                <!-- C Struct Memory & Display Output -->
-                <div class="card">
-                    <div class="card-header d-flex justify-content-between align-items-center">
-                        <span class="fw-semibold"><code>display_playlist()</code> &amp; Struct State</span>
-                        <button class="btn btn-sm btn-outline-secondary" id="btnClearLog">Clear Log</button>
+                    <!-- Box-and-Pointer Memory Strip -->
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="small fw-semibold" style="color: var(--text-muted);">
+                            Node Memory Layout (<span class="mono">do-while</span> from <span class="mono">start</span>)
+                        </span>
+                        <span class="small mono" style="color: var(--text-muted);" id="structSummaryInline">count = 0</span>
                     </div>
-                    <div class="card-body">
-                        <div class="row g-2 mb-3 mono small">
-                            <div class="col-md-4">
-                                <div class="p-2 rounded bg-dark border border-secondary-subtle">
-                                    pl-&gt;start: <span class="text-info" id="structStart">NULL</span>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="p-2 rounded bg-dark border border-secondary-subtle">
-                                    pl-&gt;current: <span class="text-success" id="structCurrent">NULL</span>
-                                </div>
-                            </div>
-                            <div class="col-md-4">
-                                <div class="p-2 rounded bg-dark border border-secondary-subtle">
-                                    pl-&gt;count: <span class="text-warning" id="structCount">0</span>
-                                </div>
+                    <div id="chainStrip" class="d-flex align-items-center gap-2 overflow-x-auto pb-2"></div>
+                </section>
+
+                <!-- Struct State + Console Log -->
+                <section class="glass-panel p-3 p-sm-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h2 class="h6 mb-0 fw-bold">
+                            <code>struct playlist</code> Pointers &amp; <code>display_playlist()</code> Log
+                        </h2>
+                        <button class="btn btn-sm btn-outline-secondary rounded-pill px-3" id="btnClearLog">Clear</button>
+                    </div>
+
+                    <div class="row g-2 mb-3 mono small">
+                        <div class="col-md-4">
+                            <div class="p-2 px-3 rounded-3 border" style="border-color: var(--panel-border) !important; background: rgba(56, 189, 248, 0.06);">
+                                <div style="color: var(--text-muted); font-size: 0.7rem;">pl-&gt;start</div>
+                                <div class="fw-semibold text-truncate" style="color: var(--start-color);" id="structStart">NULL</div>
                             </div>
                         </div>
-                        <div class="console-box p-3" id="consoleLog"></div>
+                        <div class="col-md-4">
+                            <div class="p-2 px-3 rounded-3 border" style="border-color: var(--panel-border) !important; background: rgba(16, 185, 129, 0.06);">
+                                <div style="color: var(--text-muted); font-size: 0.7rem;">pl-&gt;current</div>
+                                <div class="fw-semibold text-truncate" style="color: var(--current-color);" id="structCurrent">NULL</div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="p-2 px-3 rounded-3 border" style="border-color: var(--panel-border) !important; background: rgba(99, 102, 241, 0.06);">
+                                <div style="color: var(--text-muted); font-size: 0.7rem;">pl-&gt;count</div>
+                                <div class="fw-semibold" style="color: var(--edge-color);" id="structCount">0</div>
+                            </div>
+                        </div>
                     </div>
-                </div>
+
+                    <div class="console-terminal mono p-3" id="consoleLog"></div>
+                </section>
             </div>
         </div>
     </main>
@@ -251,14 +487,14 @@
     <!-- Duplicate Title Artist Selection Modal -->
     <div class="modal fade" id="duplicateModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content bg-dark border-secondary">
+            <div class="modal-content border-secondary">
                 <div class="modal-header border-secondary-subtle">
-                    <h5 class="modal-title">Duplicate Song Title Found</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title fw-bold">Duplicate Song Title Found</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="small text-secondary mb-2">
-                        Multiple songs named <strong class="text-light" id="dupTitleLabel"></strong> exist in the playlist. Select the artist to delete:
+                    <p class="small mb-2" style="color: var(--text-muted);">
+                        Multiple songs named <strong id="dupTitleLabel"></strong> exist in the circular list. Select the artist to delete:
                     </p>
                     <select class="form-select form-select-sm" id="dupArtistSelect"></select>
                 </div>
@@ -298,6 +534,8 @@
         const pl = new Playlist();
         const audioPlayer = document.getElementById("audioPlayer");
         const consoleLog = document.getElementById("consoleLog");
+        const vinylDisc = document.getElementById("vinylDisc");
+        const eqBars = document.getElementById("eqBars");
         const dupModal = new bootstrap.Modal(document.getElementById("duplicateModal"));
 
         let pendingFileUrl = null;
@@ -508,7 +746,15 @@
             return nodes;
         }
 
-        function renderHeaderAndNowPlaying() {
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function renderHeaderAndNowPlaying(nodes) {
             document.getElementById("navStartName").textContent = pl.start ? pl.start.title : "NULL";
             document.getElementById("navCurrentName").textContent = pl.current ? pl.current.title : "NULL";
             document.getElementById("navCount").textContent = String(pl.count);
@@ -516,6 +762,11 @@
             document.getElementById("structStart").textContent = pl.start ? `${pl.start.addr} ("${pl.start.title}")` : "NULL";
             document.getElementById("structCurrent").textContent = pl.current ? `${pl.current.addr} ("${pl.current.title}")` : "NULL";
             document.getElementById("structCount").textContent = String(pl.count);
+            document.getElementById("structSummaryInline").textContent = `count = ${pl.count}`;
+
+            const datalist = document.getElementById("songTitleSuggestions");
+            const uniqueTitles = [...new Set(nodes.map(n => n.title))];
+            datalist.innerHTML = uniqueTitles.map(t => `<option value="${escapeHtml(t)}">`).join("");
 
             if (pl.current) {
                 document.getElementById("nowTitle").textContent = pl.current.title;
@@ -523,7 +774,7 @@
                 document.getElementById("nowDuration").textContent = formatDuration(pl.current.duration_sec);
                 document.getElementById("nowAudioStatus").textContent = pl.current.audioUrl
                     ? `MP3: ${pl.current.fileName || "Attached"}`
-                    : "Metadata only (attach MP3 to play)";
+                    : "Metadata only (attach MP3 below)";
             } else {
                 document.getElementById("nowTitle").textContent = "—";
                 document.getElementById("nowArtist").textContent = "Playlist is empty";
@@ -536,7 +787,7 @@
             const strip = document.getElementById("chainStrip");
             strip.innerHTML = "";
             if (nodes.length === 0) {
-                strip.innerHTML = `<span class="text-secondary small">start = NULL (empty circular list)</span>`;
+                strip.innerHTML = `<span class="small" style="color: var(--text-muted);">start = NULL (empty circular list)</span>`;
                 return;
             }
 
@@ -545,9 +796,8 @@
                 const isCurrent = node === pl.current;
 
                 const card = document.createElement("div");
-                card.className = `node-card p-2 flex-shrink-0 ${isStart ? "is-start" : ""} ${isCurrent ? "is-current" : ""}`;
-                card.style.cursor = "pointer";
-                card.title = "Click to set as current";
+                card.className = `mem-node p-2 px-3 flex-shrink-0 ${isStart ? "is-start" : ""} ${isCurrent ? "is-current" : ""}`;
+                card.title = "Click to jump current here";
                 card.addEventListener("click", () => {
                     pl.current = node;
                     document.getElementById("wrapBadge").classList.toggle("d-none", pl.current !== pl.start);
@@ -557,77 +807,94 @@
                 });
 
                 const badges = [];
-                if (isStart) badges.push(`<span class="pointer-pill pill-start">START</span>`);
-                if (isCurrent) badges.push(`<span class="pointer-pill pill-current">CURRENT</span>`);
+                if (isStart) badges.push(`<span class="ptr-tag ptr-start">START</span>`);
+                if (isCurrent) badges.push(`<span class="ptr-tag ptr-current">CURRENT</span>`);
 
                 card.innerHTML = `
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <span class="mono small text-secondary">${node.addr}</span>
+                    <div class="d-flex justify-content-between align-items-center mb-1 gap-1">
+                        <span class="mono small" style="color: var(--text-muted); font-size: 0.72rem;">#${idx + 1} &bull; ${node.addr}</span>
                         <div class="d-flex gap-1">${badges.join("")}</div>
                     </div>
-                    <div class="fw-semibold text-truncate">${escapeHtml(node.title)}</div>
-                    <div class="small text-secondary text-truncate">${escapeHtml(node.artist)}</div>
-                    <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top border-secondary-subtle small mono">
-                        <span class="text-secondary">${formatDuration(node.duration_sec)}</span>
-                        <span class="${node.audioUrl ? "text-success" : "text-secondary"}">${node.audioUrl ? "MP3 Ready" : "No MP3"}</span>
+                    <div class="fw-bold text-truncate">${escapeHtml(node.title)}</div>
+                    <div class="small text-truncate" style="color: var(--text-muted);">${escapeHtml(node.artist)}</div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top small mono" style="border-color: var(--panel-border) !important; font-size: 0.72rem;">
+                        <span style="color: var(--text-muted);">${formatDuration(node.duration_sec)}</span>
+                        <span class="${node.audioUrl ? "text-success fw-semibold" : ""}" style="${node.audioUrl ? "" : "color: var(--text-muted);"}">${node.audioUrl ? "♪ MP3 Ready" : "No MP3"}</span>
                     </div>
-                    <div class="small mono text-info mt-1 text-truncate">next -> ${node.next.addr}</div>
+                    <div class="small mono mt-1 text-truncate" style="color: var(--start-color); font-size: 0.72rem;">next &rarr; ${node.next.addr}</div>
                 `;
                 strip.appendChild(card);
 
                 const arrow = document.createElement("div");
-                arrow.className = "mono text-secondary fw-bold flex-shrink-0 px-1";
+                arrow.className = "mono fw-bold flex-shrink-0 px-1";
+                arrow.style.color = "var(--text-muted)";
                 arrow.innerHTML = idx === nodes.length - 1
-                    ? `<span class="badge text-bg-info text-dark">next &rarr; START</span>`
-                    : `&rarr;`;
+                    ? `<span class="badge rounded-pill" style="background: rgba(56,189,248,0.16); color: var(--start-color); border: 1px solid rgba(56,189,248,0.4);">next &rarr; START</span>`
+                    : `<span style="font-size: 1.1rem;">&rarr;</span>`;
                 strip.appendChild(arrow);
             });
         }
 
         function renderRingSvg(nodes) {
             const svg = document.getElementById("ringSvg");
-            const width = 760;
-            const height = 410;
+            const width = 780;
+            const height = 420;
             const cx = width / 2;
             const cy = height / 2;
+            const isLight = document.documentElement.getAttribute("data-bs-theme") === "light";
 
             if (nodes.length === 0) {
-                svg.innerHTML = `<text x="${cx}" y="${cy}" text-anchor="middle" fill="#64748b" font-size="16">Playlist is empty (start = NULL)</text>`;
+                svg.innerHTML = `<text x="${cx}" y="${cy}" text-anchor="middle" fill="${isLight ? "#64748b" : "#94a3b8"}" font-size="16" class="svg-label">Playlist is empty (start = NULL)</text>`;
                 return;
             }
 
+            const startCol = isLight ? "#0284c7" : "#38bdf8";
+            const curCol = isLight ? "#059669" : "#10b981";
+            const edgeCol = isLight ? "#4f46e5" : "#818cf8";
+            const nodeFill = isLight ? "#ffffff" : "#0f172a";
+            const curFill = isLight ? "#ecfdf5" : "#062b21";
+            const neutralStroke = isLight ? "#cbd5e1" : "#334155";
+            const titleFill = isLight ? "#0f172a" : "#f8fafc";
+            const subFill = isLight ? "#475569" : "#94a3b8";
+
             const defs = `
                 <defs>
-                    <marker id="arrowHead" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-                        <polygon points="0 0, 10 3.5, 0 7" fill="#818cf8" />
+                    <marker id="arrowNorm" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="${edgeCol}" />
                     </marker>
-                    <marker id="arrowHeadWrap" markerWidth="10" markerHeight="7" refX="9" refY="3.5" orient="auto">
-                        <polygon points="0 0, 10 3.5, 0 7" fill="#38bdf8" />
+                    <marker id="arrowWrap" markerWidth="10" markerHeight="7" refX="8" refY="3.5" orient="auto">
+                        <polygon points="0 0, 10 3.5, 0 7" fill="${startCol}" />
                     </marker>
                 </defs>
             `;
 
-            const radius = nodes.length === 1 ? 0 : Math.min(142, 95 + nodes.length * 10);
-            const nodeW = 148;
-            const nodeH = 68;
+            const radius = nodes.length === 1 ? 0 : Math.min(148, 95 + nodes.length * 10);
+            const nodeW = 156;
+            const nodeH = 72;
 
             const positions = nodes.map((_, i) => {
-                if (nodes.length === 1) {
-                    return { x: cx, y: cy };
-                }
+                if (nodes.length === 1) return { x: cx, y: cy };
                 const angle = (-Math.PI / 2) + (2 * Math.PI * i) / nodes.length;
-                return {
-                    x: cx + radius * Math.cos(angle),
-                    y: cy + radius * Math.sin(angle)
-                };
+                return { x: cx + radius * Math.cos(angle), y: cy + radius * Math.sin(angle) };
             });
+
+            let guideRing = "";
+            if (nodes.length > 1) {
+                guideRing = `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="none" stroke="${neutralStroke}" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="3 6" />`;
+            }
+
+            let centerLabel = `
+                <text x="${cx}" y="${cy - 4}" text-anchor="middle" fill="${subFill}" font-size="11" font-weight="700" class="svg-label">CIRCULAR RING</text>
+                <text x="${cx}" y="${cy + 14}" text-anchor="middle" fill="${edgeCol}" font-size="12" font-weight="700" class="mono">${pl.count} ${pl.count === 1 ? "node" : "nodes"}</text>
+            `;
 
             let edgesHtml = "";
             if (nodes.length === 1) {
                 edgesHtml += `
-                    <path d="M ${cx + nodeW / 2 - 12} ${cy - nodeH / 2} C ${cx + 125} ${cy - 95}, ${cx + 125} ${cy + 95}, ${cx + nodeW / 2 - 12} ${cy + nodeH / 2}"
-                          fill="none" stroke="#38bdf8" stroke-width="2.2" marker-end="url(#arrowHeadWrap)" />
+                    <path d="M ${cx + nodeW / 2 - 14} ${cy - nodeH / 2} C ${cx + 145} ${cy - 105}, ${cx + 145} ${cy + 105}, ${cx + nodeW / 2 - 14} ${cy + nodeH / 2}"
+                          fill="none" stroke="${startCol}" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#arrowWrap)" />
                 `;
+                centerLabel = "";
             } else {
                 for (let i = 0; i < nodes.length; i++) {
                     const nextIdx = (i + 1) % nodes.length;
@@ -639,19 +906,33 @@
                     const ux = dx / dist;
                     const uy = dy / dist;
 
-                    const padStart = 44;
-                    const padEnd = 46;
-                    const sx = p1.x + ux * padStart;
-                    const sy = p1.y + uy * padStart;
-                    const ex = p2.x - ux * padEnd;
-                    const ey = p2.y - uy * padEnd;
+                    // Outward curve control point so arrows arc cleanly around the ring
+                    const mx = (p1.x + p2.x) / 2;
+                    const my = (p1.y + p2.y) / 2;
+                    const outX = mx - cx;
+                    const outY = my - cy;
+                    const outDist = Math.hypot(outX, outY) || 1;
+                    const curveOffset = nodes.length === 2 ? 68 : 26;
+                    const ctrlX = mx + (outX / outDist) * curveOffset;
+                    const ctrlY = my + (outY / outDist) * curveOffset;
+
+                    const sx = p1.x + ux * 42;
+                    const sy = p1.y + uy * 42;
+                    const ex = p2.x - ux * 46;
+                    const ey = p2.y - uy * 46;
 
                     const isWrap = i === nodes.length - 1;
-                    const strokeColor = isWrap ? "#38bdf8" : "#818cf8";
-                    const marker = isWrap ? "url(#arrowHeadWrap)" : "url(#arrowHead)";
+                    const strokeColor = isWrap ? startCol : edgeCol;
+                    const marker = isWrap ? "url(#arrowWrap)" : "url(#arrowNorm)";
                     const dash = isWrap ? 'stroke-dasharray="6 4"' : "";
 
-                    edgesHtml += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${strokeColor}" stroke-width="2.2" ${dash} marker-end="${marker}" />`;
+                    if (nodes.length === 2) {
+                        const perpX = -uy * (i === 0 ? 55 : -55);
+                        const perpY = ux * (i === 0 ? 55 : -55);
+                        edgesHtml += `<path d="M ${sx} ${sy} Q ${mx + perpX} ${my + perpY} ${ex} ${ey}" fill="none" stroke="${strokeColor}" stroke-width="2.3" ${dash} marker-end="${marker}" />`;
+                    } else {
+                        edgesHtml += `<path d="M ${sx} ${sy} Q ${ctrlX} ${ctrlY} ${ex} ${ey}" fill="none" stroke="${strokeColor}" stroke-width="2.3" ${dash} marker-end="${marker}" />`;
+                    }
                 }
             }
 
@@ -660,36 +941,37 @@
                 const pos = positions[i];
                 const isStart = node === pl.start;
                 const isCurrent = node === pl.current;
-                const stroke = isCurrent ? "#22c55e" : (isStart ? "#38bdf8" : "#475569");
-                const fill = isCurrent ? "#052e16" : "#0f172a";
-                const strokeWidth = (isStart || isCurrent) ? 2.5 : 1.5;
+                const stroke = isCurrent ? curCol : (isStart ? startCol : neutralStroke);
+                const fill = isCurrent ? curFill : nodeFill;
+                const strokeWidth = (isStart || isCurrent) ? 2.6 : 1.5;
 
                 const x = pos.x - nodeW / 2;
                 const y = pos.y - nodeH / 2;
                 const shortTitle = node.title.length > 16 ? node.title.slice(0, 15) + "…" : node.title;
                 const shortArtist = node.artist.length > 18 ? node.artist.slice(0, 17) + "…" : node.artist;
+                const mp3Icon = node.audioUrl ? "♪ " : "";
 
                 let labelBadge = "";
                 if (isStart && isCurrent) {
-                    labelBadge = `<text x="${pos.x}" y="${y - 7}" text-anchor="middle" fill="#86efac" font-size="11" font-weight="700" class="svg-ring-label">START + CURRENT</text>`;
+                    labelBadge = `<text x="${pos.x}" y="${y - 8}" text-anchor="middle" fill="${curCol}" font-size="11" font-weight="800" class="svg-label">START + CURRENT</text>`;
                 } else if (isStart) {
-                    labelBadge = `<text x="${pos.x}" y="${y - 7}" text-anchor="middle" fill="#7dd3fc" font-size="11" font-weight="700" class="svg-ring-label">START</text>`;
+                    labelBadge = `<text x="${pos.x}" y="${y - 8}" text-anchor="middle" fill="${startCol}" font-size="11" font-weight="800" class="svg-label">START</text>`;
                 } else if (isCurrent) {
-                    labelBadge = `<text x="${pos.x}" y="${y - 7}" text-anchor="middle" fill="#86efac" font-size="11" font-weight="700" class="svg-ring-label">CURRENT</text>`;
+                    labelBadge = `<text x="${pos.x}" y="${y - 8}" text-anchor="middle" fill="${curCol}" font-size="11" font-weight="800" class="svg-label">CURRENT</text>`;
                 }
 
                 nodesHtml += `
                     <g style="cursor:pointer" data-node-idx="${i}">
                         ${labelBadge}
-                        <rect x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />
-                        <text x="${pos.x}" y="${pos.y - 8}" text-anchor="middle" fill="#f8fafc" font-size="13" font-weight="600" class="svg-ring-label">${escapeHtml(shortTitle)}</text>
-                        <text x="${pos.x}" y="${pos.y + 10}" text-anchor="middle" fill="#94a3b8" font-size="11" class="svg-ring-label">${escapeHtml(shortArtist)}</text>
-                        <text x="${pos.x}" y="${pos.y + 25}" text-anchor="middle" fill="#64748b" font-size="10" class="mono">${node.addr} • ${formatDuration(node.duration_sec)}</text>
+                        <rect x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" />
+                        <text x="${pos.x}" y="${pos.y - 9}" text-anchor="middle" fill="${titleFill}" font-size="13" font-weight="700" class="svg-label">${escapeHtml(mp3Icon + shortTitle)}</text>
+                        <text x="${pos.x}" y="${pos.y + 9}" text-anchor="middle" fill="${subFill}" font-size="11" class="svg-label">${escapeHtml(shortArtist)}</text>
+                        <text x="${pos.x}" y="${pos.y + 26}" text-anchor="middle" fill="${subFill}" font-size="10" class="mono">${node.addr} &bull; ${formatDuration(node.duration_sec)}</text>
                     </g>
                 `;
             });
 
-            svg.innerHTML = defs + edgesHtml + nodesHtml;
+            svg.innerHTML = defs + guideRing + centerLabel + edgesHtml + nodesHtml;
 
             svg.querySelectorAll("g[data-node-idx]").forEach(el => {
                 el.addEventListener("click", () => {
@@ -706,20 +988,36 @@
             });
         }
 
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;");
-        }
-
         function renderAll() {
             const nodes = collectNodes();
-            renderHeaderAndNowPlaying();
+            renderHeaderAndNowPlaying(nodes);
             renderRingSvg(nodes);
             renderChainStrip(nodes);
         }
+
+        audioPlayer.addEventListener("play", () => {
+            vinylDisc.classList.add("spinning");
+            eqBars.classList.add("active");
+        });
+        audioPlayer.addEventListener("pause", () => {
+            vinylDisc.classList.remove("spinning");
+            eqBars.classList.remove("active");
+        });
+        audioPlayer.addEventListener("ended", () => {
+            vinylDisc.classList.remove("spinning");
+            eqBars.classList.remove("active");
+            if (pl.count > 0) {
+                play_next(pl, true);
+            }
+        });
+
+        document.getElementById("btnThemeToggle").addEventListener("click", () => {
+            const html = document.documentElement;
+            const nextTheme = html.getAttribute("data-bs-theme") === "dark" ? "light" : "dark";
+            html.setAttribute("data-bs-theme", nextTheme);
+            document.getElementById("btnThemeToggle").textContent = nextTheme === "dark" ? "Light Mode" : "Dark Mode";
+            renderAll();
+        });
 
         document.getElementById("mp3FileInput").addEventListener("change", (e) => {
             const file = e.target.files[0];
@@ -830,12 +1128,6 @@
         document.getElementById("btnDisplayRing").addEventListener("click", () => display_playlist(pl));
         document.getElementById("btnClearLog").addEventListener("click", () => {
             consoleLog.textContent = "";
-        });
-
-        audioPlayer.addEventListener("ended", () => {
-            if (pl.count > 0) {
-                play_next(pl, true);
-            }
         });
 
         // Initial songs matching main() in playlist.c
